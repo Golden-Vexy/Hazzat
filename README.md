@@ -20,6 +20,7 @@ A web app for writing **Hazzat**, the notation used to learn Coptic Orthodox hym
 - 🌗 **Light and dark themes:** follows your device setting and remembers your choice
 - 🔤 **Coptic typing mode:** type Coptic with your normal keyboard (`a` → ⲁ, `ph` → ⲫ, `ti` → ϯ), with the matching key shown on each on-screen key
 - ↩️ **Undo support:** Ctrl+Z works for everything you type, including the on-screen keyboard
+- ⏩ **Coptic Mode Shortcut** Alt+c now automatically enables/disables coptic typing mode anywhere on the page.
 
 ### Coptic typing keys
 
@@ -42,7 +43,7 @@ Hold Shift for capitals. To type two letters that would otherwise combine (like 
 ## Planned
 
 - [ ] Hazzat marks (beats, holds, slides, stops) drawn between syllables
-- [ ] Auto-save hymns in the browser
+- [x] Auto-save hymns in the browser
 - [x] Typing Coptic with the physical keyboard
 - [ ] Saving and organizing multiple hymns
 - [ ] Printing and exporting

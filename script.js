@@ -17,6 +17,10 @@ updateButton();
 const input = document.getElementById("hymnInput");
 const output = document.getElementById("hymnOutput");
 
+// Load saved text when the page opens
+input.value = localStorage.getItem("hymntext") || "";
+
+
 function render() {
     output.innerHTML = "";                       // clear the old output
     const lines = input.value.split("\n");
@@ -31,8 +35,10 @@ function render() {
 // runs on every keystroke
 input.addEventListener("input", () => {
     lastCombo = null;
+    localStorage.setItem("hymntext", input.value);  // save on every change
     render();
 });
+render();
 
 const COPTIC = [
     "ⲁ", "ⲃ", "ⲅ", "ⲇ", "ⲉ", "ⲋ", "ⲍ", "ⲏ", "ⲑ", "ⲓ", "ⲕ", "ⲗ", "ⲙ", "ⲛ", "ⲝ", "ⲟ",
@@ -86,6 +92,14 @@ let lastShiftTap = 0;
 let copticMode = localStorage.getItem("copticMode") === "on";
 let lastCombo = null;   // the most recent digraph, so backspace can split it
 
+function toggleCopticMode() {
+    copticMode = !copticMode;
+    localStorage.setItem("copticMode", copticMode ? "on" : "off");
+    lastCombo = null;   // don't split a combination across a mode switch
+    buildKeyboard();
+    input.focus();
+}
+
 function buildKeyboard() {
     keyboard.innerHTML = "";
 
@@ -102,12 +116,8 @@ function buildKeyboard() {
     modeKey.className = "key special";
     if (copticMode) modeKey.classList.add("shift-on");
     modeKey.textContent = copticMode ? "Coptic typing: ON" : "Coptic typing: OFF";
-    modeKey.addEventListener("click", () => {
-        copticMode = !copticMode;
-        localStorage.setItem("copticMode", copticMode ? "on" : "off");
-        buildKeyboard();
-        input.focus();
-    });
+    modeKey.title = "Shortcut: Alt+C";          // shows when you hover
+    modeKey.addEventListener("click", toggleCopticMode);
     keyboard.appendChild(modeKey);
 
     // Letter keys
@@ -235,12 +245,10 @@ input.addEventListener("beforeinput", (e) => {
     insertAtCursor(mapped);             // ...and insert the Coptic one instead
 });
 
-// Load saved text when the page opens
-input.value = localStorage.getItem("hymntext") || "";
-
-input.addEventListener("input", () => {
-    lastCombo = null;
-    localStorage.setItem("hymntext", input.value);  // save on every change
-    render();
+// ALT + C turn Coptic typing on and off, from anywhere on the page
+document.addEventListener("keydown", (e) => {
+    if (e.altKey && !e.shiftKey && e.code === "KeyC") {
+        e.preventDefault();
+        toggleCopticMode();
+    }
 });
-render();
