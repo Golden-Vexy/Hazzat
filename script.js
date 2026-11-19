@@ -28,8 +28,11 @@ function render() {
     }
 }
 
-input.addEventListener("input", render);       // runs on every keystroke
-render();
+// runs on every keystroke
+input.addEventListener("input", () => {
+    lastCombo = null;
+    render();
+});
 
 const COPTIC = [
     "ⲁ", "ⲃ", "ⲅ", "ⲇ", "ⲉ", "ⲋ", "ⲍ", "ⲏ", "ⲑ", "ⲓ", "ⲕ", "ⲗ", "ⲙ", "ⲛ", "ⲝ", "ⲟ",
@@ -39,7 +42,7 @@ const COPTIC = [
 const KEYMAP = {
     a: "ⲁ", b: "ⲃ", g: "ⲅ", d: "ⲇ", e: "ⲉ", z: "ⲍ", h: "ϩ", i: "ⲓ", k: "ⲕ",
     l: "ⲗ", m: "ⲙ", n: "ⲛ", x: "ⲝ", o: "ⲟ", p: "ⲡ", r: "ⲣ", s: "ⲥ", t: "ⲧ",
-    f: "ϥ", c: "ⲭ", w: "ⲱ", j: "ϫ",
+    u: "ⲩ", f: "ϥ", c: "ⲭ", w: "ⲱ", j: "ϫ",
     "`": "\u0300"   // jinkim
 };
 
@@ -53,7 +56,6 @@ const DIGRAPHS = {
     "ⲧi": "ϯ",  // t + i
     "ⲡs": "ⲯ",  // p + s
     "ⲉe": "ⲏ",  // e + e
-    "ⲟu": "ⲩ"   // o + u
 };
 
 // Returns the combined letter if the previous letter + this key form a digraph
@@ -70,11 +72,9 @@ function findDigraph(ch) {
 }
 
 // Shifted versions of the punctuation keys, so Shift gives capitals there too
-const SHIFTED = { "}": "]" };
 
 function mapKey(ch) {
     if (KEYMAP[ch]) return KEYMAP[ch];
-    if (SHIFTED[ch]) return KEYMAP[SHIFTED[ch]].toUpperCase();
     const lower = ch.toLowerCase();
     if (ch !== lower && KEYMAP[lower]) return KEYMAP[lower].toUpperCase();  // Shift+a → Ⲁ
     return null;   // not a Coptic key, so type it normally
@@ -84,6 +84,7 @@ const keyboard = document.getElementById("copticKeyboard");
 let shift = "off";   // "off" | "once" | "lock"
 let lastShiftTap = 0;
 let copticMode = localStorage.getItem("copticMode") === "on";
+let lastCombo = null;   // the most recent digraph, so backspace can split it
 
 function buildKeyboard() {
     keyboard.innerHTML = "";
@@ -161,11 +162,13 @@ function insertAtCursor(text) {
 keyboard.addEventListener("mousedown", (e) => e.preventDefault());
 
 const KEY_FOR = Object.fromEntries(Object.entries(KEYMAP).map(([k, v]) => [v, k]));
-Object.assign(KEY_FOR, { "ϧ": "kh", "ϣ": "sh", "ϭ": "ch", "ⲫ": "ph", "ⲑ": "th", "ϯ": "ti", "ⲯ": "ps", "ⲏ": "ee", "ⲩ": "ou" });
+Object.assign(KEY_FOR, { "ϧ": "kh", "ϣ": "sh", "ϭ": "ch", "ⲫ": "ph", "ⲑ": "th", "ϯ": "ti", "ⲯ": "ps", "ⲏ": "ee", });
 buildKeyboard();
 
 // Combining marks: jinkim (\u0300) and the other accents in that range
 const COMBINING = /[\u0300-\u036F]/;
+
+input.addEventListener("mousedown", () => { lastCombo = null; });
 
 input.addEventListener("keydown", (e) => {
     if (e.key !== "Backspace") return;
@@ -178,6 +181,17 @@ input.addEventListener("keydown", (e) => {
     if (start !== end || start === 0) return;
 
     const charBefore = input.value[start - 1];
+
+    // split the combination user just typed
+    if (lastCombo && start === lastCombo.index + 1 && charBefore === lastCombo.char) {
+        e.preventDefault();
+        const letters = lastCombo.letters;
+        lastCombo = null;
+        input.setSelectionRange(start - 1, start);
+        insertAtCursor(letters);
+        return;
+    }
+
     if (COMBINING.test(charBefore)) {
         e.preventDefault();                                  // stop the normal delete
         input.setSelectionRange(start - 1, start);           // select just the jinkim
@@ -200,8 +214,14 @@ input.addEventListener("beforeinput", (e) => {
         if (combo) {
             e.preventDefault();
             const pos = input.selectionStart;
+            const prev = input.value[pos - 1];
+            const second = mapKey(e.data) || e.data;
+
             input.setSelectionRange(pos - 1, pos);  // select previous letter
-            insertAtCursor(combo);                  // replace it (still undoable)
+            insertAtCursor(combo);  // replace it (still undoable)
+
+            // Remember where the combined letter is and what it was made from
+            lastCombo = { index: pos - 1, char: combo, letters: prev + second };
             return;
         }
     }
@@ -214,3 +234,13 @@ input.addEventListener("beforeinput", (e) => {
     e.preventDefault();                 // block the Latin letter...
     insertAtCursor(mapped);             // ...and insert the Coptic one instead
 });
+
+// Load saved text when the page opens
+input.value = localStorage.getItem("hymntext") || "";
+
+input.addEventListener("input", () => {
+    lastCombo = null;
+    localStorage.setItem("hymntext", input.value);  // save on every change
+    render();
+});
+render();

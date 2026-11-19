@@ -28,13 +28,13 @@ A web app for writing **Hazzat**, the notation used to learn Coptic Orthodox hym
 | ⲁ | a | ⲓ | i | ⲣ | r |
 | ⲃ | b | ⲕ | k | ⲥ | s |
 | ⲅ | g | ⲗ | l | ⲧ | t |
-| ⲇ | d | ⲙ | m | ⲩ | y |
+| ⲇ | d | ⲙ | m | ⲩ | u |
 | ⲉ | e | ⲛ | n | ϥ | f |
 | ⲍ | z | ⲝ | x | ⲭ | c |
-| ⲏ | h | ⲟ | o | ⲯ | ps |
+| ⲏ | ee | ⲟ | o | ⲯ | ps |
 | ⲑ | th | ⲡ | p | ⲱ | w |
 | ⲫ | ph | ϣ | sh | ϧ | kh |
-| ϭ | ch | ϯ | ti | ϩ | ] |
+| ϭ | ch | ϯ | ti | ϩ | h |
 | ϫ | j | ◌̀ (jinkim) | \` | | |
 
 Hold Shift for capitals. To type two letters that would otherwise combine (like ⲥⲏ in ⲥⲏⲟⲩ), tap the second letter on the on-screen keyboard.
