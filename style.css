@@ -9,10 +9,10 @@
 
 /* Dark theme: same variable names, different values */
 [data-theme="dark"] {
-  --bg: #25211e;
+  --bg: #000000;
   --text: #f1e9dc;
   --muted: #a89f93;
-  --border: #3d3732;
+  --border: #262321;
   --accent: #e07a6c;          /* lighter red so it stays readable on dark */
 }
 
