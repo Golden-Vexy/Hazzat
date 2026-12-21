@@ -145,3 +145,14 @@ button {
   font-size: 24px;
   font-weight: 400;
 }
+
+@font-face {
+  font-family: "Hazzat";
+  src: url("fonts/hazzat1_10a.ttf") format("truetype");
+}
+
+.hazzat {
+  font-family: "Hazzat";
+}
+
+#hymnOutput p { white-space: pre-wrap; }

@@ -22,13 +22,30 @@ input.value = localStorage.getItem("hymntext") || "";
 
 
 function render() {
-    output.innerHTML = "";                       // clear the old output
+    output.innerHTML = "";  // clear the old output
     const lines = input.value.split("\n");
 
     for (const line of lines) {
         const p = document.createElement("p");
-        p.textContent = line || "\u00A0";          // a blank line still takes up space
+        if (line) renderLine(line, p);
+        else p.textContent = "\u00A0";  // a blank line still takes up space
         output.appendChild(p);
+    }
+}
+
+// Split a line into normal text and [hazzat runs]
+function renderLine(line, p) {
+    const parts = line.split(/(\[[^\]]*\])/);   // keeps the [..] parts in the result
+    for (const part of parts) {
+        if (!part) continue;
+        if (part.startsWith("[") && part.endsWith("]")) {
+            const span = document.createElement("span");
+            span.className = "hazzat";
+            span.textContent = part.slice(1, -1);   // the marks, without the bracket
+            p.appendChild(span);
+        } else {
+            p.appendChild(document.createTextNode(part));
+        }
     }
 }
 
