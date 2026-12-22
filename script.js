@@ -1,5 +1,4 @@
-// Set to change when Hazzat fonts 2.0 is available
-const HAS_VERTICAL_FONT = false;
+import { KEYMAP, mapKey, findDigraph as findDigraphAt, parseLine, isInsideRun } from "./lib.js";
 
 const toggle = document.getElementById("themeToggle");
 const root = document.documentElement; // the <html> element
@@ -38,17 +37,14 @@ function render() {
 
 // Split a line into normal text and [hazzat runs]
 function renderLine(line, p) {
-    line = line.replace(/\]\[/g, "");   //[c][a] -> [ca]
-    const parts = line.split(/(\[[^\]]*\])/);   // keeps the [..] parts in the result
-    for (const part of parts) {
-        if (!part) continue;
-        if (part.startsWith("[") && part.endsWith("]")) {
+    for (const part of parseLine(line)) {
+        if (part.type === "hazzat") {
             const span = document.createElement("span");
             span.className = "hazzat";
-            span.textContent = part.slice(1, -1);   // the marks, without the bracket
-            p.appendChild(span);
+            span.textContent = part.text;
+            p.appendChild(span)
         } else {
-            p.appendChild(document.createTextNode(part));
+            p.appendChild(document.createTextNode(part.text));
         }
     }
 }
@@ -66,45 +62,11 @@ const COPTIC = [
     "ⲡ", "ⲣ", "ⲥ", "ⲧ", "ⲩ", "ⲫ", "ⲭ", "ⲯ", "ⲱ", "ϣ", "ϥ", "ϧ", "ϩ", "ϫ", "ϭ", "ϯ"
 ];
 
-const KEYMAP = {
-    a: "ⲁ", b: "ⲃ", g: "ⲅ", d: "ⲇ", e: "ⲉ", z: "ⲍ", h: "ϩ", i: "ⲓ", k: "ⲕ",
-    l: "ⲗ", m: "ⲙ", n: "ⲛ", x: "ⲝ", o: "ⲟ", p: "ⲡ", r: "ⲣ", s: "ⲥ", t: "ⲧ",
-    u: "ⲩ", f: "ϥ", c: "ⲭ", w: "ⲱ", j: "ϫ",
-    "`": "\u0300"   // jinkim
-};
-
-// Coptic letter already typed + next key → combined letter
-const DIGRAPHS = {
-    "ⲕh": "ϧ",  // k + h
-    "ⲥh": "ϣ",  // s + h
-    "ⲭh": "ϭ",  // c + h
-    "ⲡh": "ⲫ",  // p + h
-    "ⲧh": "ⲑ",  // t + h
-    "ⲧi": "ϯ",  // t + i
-    "ⲡs": "ⲯ",  // p + s
-    "ⲉe": "ⲏ",  // e + e
-};
-
 // Returns the combined letter if the previous letter + this key form a digraph
 function findDigraph(ch) {
     const pos = input.selectionStart;
-    if (pos !== input.selectionEnd || pos === 0) return null;   // nothing highlighted
-
-    const prev = input.value[pos - 1];
-    const combo = DIGRAPHS[prev.toLowerCase() + ch.toLowerCase()];
-    if (!combo) return null;
-
-    // Keep capitals
-    return prev !== prev.toLowerCase() ? combo.toUpperCase() : combo;
-}
-
-// Shifted versions of the punctuation keys, so Shift gives capitals there too
-
-function mapKey(ch) {
-    if (KEYMAP[ch]) return KEYMAP[ch];
-    const lower = ch.toLowerCase();
-    if (ch !== lower && KEYMAP[lower]) return KEYMAP[lower].toUpperCase();  // Shift+a → Ⲁ
-    return null;   // not a Coptic key, so type it normally
+    if (pos !== input.selectionEnd) return null;    // nothing highlighted
+    return findDigraphAt(input.value, pos, ch);
 }
 
 const keyboard = document.getElementById("copticKeyboard");
@@ -336,6 +298,9 @@ const hazzatTabs = document.getElementById("hazzatTabs");
 const hazzatMarks = document.getElementById("hazzatMarks");
 let activeGroup = localStorage.getItem("hazzatGroup") || HAZZAT_GROUPS[0].name
 
+// Set to change when Hazzat fonts 2.0 is available
+const HAS_VERTICAL_FONT = false;
+
 function buildToolbar() {
     const groups = HAZZAT_GROUPS.filter(g => HAS_VERTICAL_FONT || !g.vertical);
 
@@ -381,13 +346,7 @@ function buildToolbar() {
 
 // Is the cursor inside a [ ... ] run on the current line?
 function insideRun() {
-    const pos = input.selectionStart;
-    const before = input.value.slice(0, pos);
-    const open = before.lastIndexOf("[");
-    if (open === -1 || open < before.lastIndexOf("]") || before.indexOf("\n", open) !== -1) return false;
-    const close = input.value.indexOf("]", pos);
-    const newline = input.value.indexOf("\n", pos);
-    return close !== -1 && (newline === -1 || close < newline);
+    return isInsideRun(input.value, input.selectionStart);
 }
 
 // Add marks to the current run, or start a new run
