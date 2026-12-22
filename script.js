@@ -35,6 +35,7 @@ function render() {
 
 // Split a line into normal text and [hazzat runs]
 function renderLine(line, p) {
+    line = line.replace(/\]\[/g, "");   //[c][a] -> [ca]
     const parts = line.split(/(\[[^\]]*\])/);   // keeps the [..] parts in the result
     for (const part of parts) {
         if (!part) continue;
@@ -233,7 +234,7 @@ input.addEventListener("keydown", (e) => {
 
 input.addEventListener("beforeinput", (e) => {
     if (!copticMode || e.isComposing) return;
-    if (e.inputType !== "insertText" || !e.data) return;
+    if (insideRun()) return;
 
     // 1. Digraph: replace previous letter with the combined one
     if (e.data.length === 1) {
@@ -269,3 +270,141 @@ document.addEventListener("keydown", (e) => {
         toggleCopticMode();
     }
 });
+
+// ----------Hazzat Toolbar----------
+
+// Groups follow the official Hazzat 2.0 keyboard map
+// Each mark is [characters to insert, label]
+
+const HAZZAT_GROUPS = [
+    {
+        name: "Regular", full: "Horizontal regular", color: "#3b82d6", marks: [
+            ["z", "1 note"], ["x", "2 notes"], ["c", "3 notes"], ["v", "4 notes"],
+            ["b", "5 notes"], ["n", "6 notes"], ["m", "7 notes"]]
+    },
+    {
+        name: "Short", full: "Horizontal short", color: "#14a3b8", marks: [
+            ["q", "1 short"], ["w", "2 short"], ["e", "3 short"], ["r", "4 short"],
+            ["t", "5 short"], ["y", "6 short"], ["u", "7 short"]]
+    },
+    {
+        name: "High", full: "Horizontal high", color: "#e8794a", marks: [
+            ["Z", "1 high"], ["X", "2 high"], ["C", "3 high"], ["V", "4 high"],
+            ["B", "5 high"], ["N", "6 high"], ["m", "7 high"]]
+    },
+    {
+        name: "Vibrated", full: "Horizontal vibrated", color: "#e0679a", marks: [
+            ["A", "Vibrate 2"], ["S", "Vibrate 3"], ["D", "Vibrate 4"], ["F", "Vibrate 5"], ["G", "Vibrate 6"]]
+    },
+    {
+        name: "Extenders", full: "Extenders", color: "#9b6fd3", marks: [
+            ["z", "Extend 1"], ["s", "Extend 2"], ["d", "Extend 3"], ["f", "Extend 4"],
+            ["g", "Extend 5"], ["h", "Extend 6"], ["Z", "Extend 7"]]
+    },
+    {
+        name: "Vertical", full: "Vertical straight", color: "#3ba55c", marks: [
+            ["i", "Short"], ["o", "Normal"], ["p", "Long"], ["pk", "Very long"]]
+    },
+    {
+        name: "Wavy", full: "Vertical wavy", color: "#2f9e8f", marks: [
+            ["I", "Short wavy"], ["O", "Normal wavy"], ["P", "Long wavy"], ["Pk", "Very long wavy"]]
+    },
+    {
+        name: "Tone", full: "Tone modifiers", color: "#d4a017", marks: [
+            ["+", "Higher tone"], ["-", "Lower tone"]]
+    },
+    {
+        name: "Other", full: "Other marks", color: "#8a8a8a", marks: [
+            ["a", "Abrupt change"], ["j", "Fast underline"], ["J", "Fast arrow"],
+            [".", "Breath / pause"], [" ", "Space"]]
+    },
+    {
+        name: "Repeats", full: "Repeats and section marks", color: "#5b6b8c", marks: [
+            ["(", "Open"], [")", "Close"],
+            ["1", "×1"], ["2", "×2"], ["3", "×3"], ["4", "×4"], ["5", "×5"],
+            ["6", "×6"], ["7", "×7"], ["8", "×8"], ["9", "×9"], ["0", "0"],
+            ["!", "Mark 1"], ["@", "Mark 2"], ["#", "Mark 3"], ["$", "Mark 4"],
+            ["%", "Mark 5"], ["^", "Mark 6"], ["&", "Mark 7"]]
+    },
+];
+
+const hazzatTabs = document.getElementById("hazzatTabs");
+const hazzatMarks = document.getElementById("hazzatMarks");
+let activeGroup = localStorage.getItem("hazzatGroup") || HAZZAT_GROUPS[0].name
+
+function buildToolbar() {
+    // Tabs
+    hazzatTabs.innerHTML = "";
+    for (const group of HAZZAT_GROUPS) {
+        const tab = document.createElement("button");
+        tab.className = "hazzat-tab";
+        tab.textContent = group.name;
+        tab.title = group.full;
+        tab.style.setProperty("--tint", group.color);
+        if (group.name === activeGroup) tab.classList.add("active");
+        tab.addEventListener("click", () => {
+            activeGroup = group.name;
+            localStorage.setItem("hazzatGroup", activeGroup);
+            buildToolbar();
+        });
+        hazzatTabs.appendChild(tab);
+    }
+
+    // Mark buttons for the active tab
+    hazzatMarks.innerHTML = "";
+    const group = HAZZAT_GROUPS.find(g => g.name === activeGroup) || HAZZAT_GROUPS[0];
+    for (const [chars, label] of group.marks) {
+        const btn = document.createElement("button");
+        btn.className = "key mark-key";
+        btn.style.setProperty("--tint", group.color);
+        btn.title = '${label}   (key: ${chars === " " ? "space" : chars})';
+
+        const glyph = document.createElement("span");
+        glyph.className = "hazzat";
+        glyph.textContent = chars === " " ? "␣" : chars;
+        btn.appendChild(glyph);
+
+        const small = document.createElement("small");
+        small.textContent = label;
+        btn.appendChild(small);
+
+        btn.addEventListener("click", () => insertMark(chars));
+        hazzatMarks.appendChild(btn);
+    }
+}
+
+// Is the cursor inside a [ ... ] run on the current line?
+function insideRun() {
+    const pos = input.selectionStart;
+    const before = input.value.slice(0, pos);
+    const open = before.lastIndexOf("[");
+    if (open === -1 || open < before.lastIndexOf("]") || before.indexOf("\n", open) !== -1) return false;
+    const close = input.value.indexOf("]", pos);
+    const newline = input.value.indexOf("\n", pos);
+    return close !== -1 && (newline === -1 || close < newline);
+}
+
+// Add marks to the current run, or start a new run
+function insertMark(chars) {
+    const pos = input.selectionStart;
+
+    // Cursor right after "]": add to the end of that run instead of starting a new one
+    if (pos === input.selectionEnd && input.value[pos - 1] === "]") {
+        input.setSelectionRange(pos - 1, pos - 1);
+        insertAtCursor(chars);
+        return;
+    }
+
+    if (insideRun()) {
+        insertAtCursor(chars);
+    } else {
+        insertAtCursor("[" + chars + "]");
+        const p = input.selectionStart - 1;
+        input.setSelectionRange(p, p);  // cursor stays inside, ready for the next mark
+    }
+}
+
+// Keep text cursor where it is when tapping the toolbar
+document.getElementById("hazzatToolbar").addEventListener("mousedown", (e) => e.preventDefault());
+
+buildToolbar();

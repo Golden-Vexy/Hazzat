@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Hazzat Font Explorer</title>
+    <style>
+        @font-face {
+            font-family: "Hazzat";
+            src: url("fonts/hazzat1_10a.ttf");
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 8px;
+        }
+
+        .cell {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .glyph {
+            font-family: "Hazzat";
+            font-size: 44px;
+            height: 64px;
+            line-height: 64px;
+            background: #f6f6f6;
+            border-radius: 6px;
+        }
+
+        .code {
+            font-size: 12px;
+            color: #555;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Hazzat Font Explorer</h1>
+    <div id="grid"></div>
+
+    <script>
+        const grid = document.getElementById("grid");
+
+        // Printable ASCII: ! (33) to ~ (126), plus the © ® ™ symbols from the grid
+        const codes = [];
+        for (let c = 33; c <= 126; c++) codes.push(c);
+        codes.push(0xA9, 0xAE, 0x2122);
+
+        for (const code of codes) {
+            const ch = String.fromCodePoint(code);
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.innerHTML = `
+                <div class="glyph">${ch === "<" ? "&lt;" : ch === "&" ? "&amp;" : ch}</div>
+                <div class="code">${ch} . ${code}</div>`;
+            grid.appendChild(cell);
+        }
+    </script>
+</body>
+
+</html>

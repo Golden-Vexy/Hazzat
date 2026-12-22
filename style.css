@@ -156,3 +156,49 @@ button {
 }
 
 #hymnOutput p { white-space: pre-wrap; }
+
+.hazzat-toolbar {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 8px;
+}
+
+.hazzat-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.hazzat-tab {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 4px 9px;
+  border-color: var(--text);
+}
+
+.hazzat-tab.active {
+  background: var(--tint);
+  color: #fff;
+}
+
+.mark-key {
+  min-width: 56px;
+  height: 52px;
+  border-color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+}
+
+.mark-key .hazzat {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.mark-key small {
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}

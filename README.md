@@ -72,3 +72,7 @@ Hold Shift for capitals. To type two letters that would otherwise combine (like 
 ├── style.css    # Layout, themes and keyboard styling
 └── script.js    # Theme toggle, live preview and Coptic keyboard
 ```
+
+## Credits
+
+- Hazzat marks use the [Hazzat Font](https://www.hazzat.com/Fonts/HazzatFont) (v1.10a), freeware shared by hazzat.com for teaching Coptic hymns.
