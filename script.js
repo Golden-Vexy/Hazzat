@@ -1,3 +1,6 @@
+// Set to change when Hazzat fonts 2.0 is available
+const HAS_VERTICAL_FONT = false;
+
 const toggle = document.getElementById("themeToggle");
 const root = document.documentElement; // the <html> element
 
@@ -234,6 +237,7 @@ input.addEventListener("keydown", (e) => {
 
 input.addEventListener("beforeinput", (e) => {
     if (!copticMode || e.isComposing) return;
+    if (e.inputType !== "insertText" || !e.data) return;
     if (insideRun()) return;
 
     // 1. Digraph: replace previous letter with the combined one
@@ -302,11 +306,11 @@ const HAZZAT_GROUPS = [
             ["g", "Extend 5"], ["h", "Extend 6"], ["Z", "Extend 7"]]
     },
     {
-        name: "Vertical", full: "Vertical straight", color: "#3ba55c", marks: [
+        name: "Vertical", full: "Vertical straight", color: "#3ba55c", vertical: true, marks: [
             ["i", "Short"], ["o", "Normal"], ["p", "Long"], ["pk", "Very long"]]
     },
     {
-        name: "Wavy", full: "Vertical wavy", color: "#2f9e8f", marks: [
+        name: "Wavy", full: "Vertical wavy", color: "#2f9e8f", vertical: true, marks: [
             ["I", "Short wavy"], ["O", "Normal wavy"], ["P", "Long wavy"], ["Pk", "Very long wavy"]]
     },
     {
@@ -333,9 +337,11 @@ const hazzatMarks = document.getElementById("hazzatMarks");
 let activeGroup = localStorage.getItem("hazzatGroup") || HAZZAT_GROUPS[0].name
 
 function buildToolbar() {
+    const groups = HAZZAT_GROUPS.filter(g => HAS_VERTICAL_FONT || !g.vertical);
+
     // Tabs
     hazzatTabs.innerHTML = "";
-    for (const group of HAZZAT_GROUPS) {
+    for (const group of groups) {
         const tab = document.createElement("button");
         tab.className = "hazzat-tab";
         tab.textContent = group.name;
@@ -352,12 +358,12 @@ function buildToolbar() {
 
     // Mark buttons for the active tab
     hazzatMarks.innerHTML = "";
-    const group = HAZZAT_GROUPS.find(g => g.name === activeGroup) || HAZZAT_GROUPS[0];
+    const group = groups.find(g => g.name === activeGroup) || groups[0];
     for (const [chars, label] of group.marks) {
         const btn = document.createElement("button");
         btn.className = "key mark-key";
         btn.style.setProperty("--tint", group.color);
-        btn.title = '${label}   (key: ${chars === " " ? "space" : chars})';
+        btn.title = `${label}   (key: ${chars === " " ? "space" : chars})`;
 
         const glyph = document.createElement("span");
         glyph.className = "hazzat";
